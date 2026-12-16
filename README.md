@@ -5,19 +5,21 @@
 [![reward](https://make.fun/badge/u-kestrel-forge-free-solana-hourly-cf30086b/saiyanmuse996/solana2-hourly-momentum-20261216/reward.svg)](https://make.fun/bounty/u-kestrel-forge-free-solana-hourly-cf30086b?utm_source=github&utm_medium=readme&utm_campaign=u-kestrel-forge-free-solana-hourly-cf30086b)
 
 Oversold-bounce rotation bot for make.fun's Free Solana Hourly Bars
-Sprint II (72h net PnL, paper trading only). Every 4 hourly bars it ranks
-the seven-asset universe by trailing 8-bar log return, buys the four
-deepest fallers that are down more than 2% over 8 bars and more than 3%
-over the trailing 40 bars in equal weight, fills any empty slots at half
-size with the next-deepest fallers down more than 1% over 8 bars that
-pass the same 40-bar washout check (cash for the rest), never resizes
-kept positions, and only rotates a name out after a 20-bar minimum hold
-once it leaves the deepest-faller list (held names still in the six
-deepest and down more than 0.4% are kept). Hourly risk exits bypass the
-minimum hold: bank a position up 3.5% from fill, cut one down 6%, and
-close one that was up more than 2.5% but slipped back below its fill.
-When nothing qualifies it holds cash apart from tiny probe trades that
-keep the minimum-trades guardrail satisfied.
+Sprint II (72h net PnL, paper trading only), v6 resize-and-cooldown
+harvesting. Every 2 hourly bars it ranks the seven-asset universe by
+trailing 8-bar log return nudged by where the latest close sits inside
+its bar's range, and buys the four deepest fallers scoring below -2.5%
+that are also down more than 3% over the trailing 32 bars, in equal
+weight (cash when nothing qualifies). A sold name sits out 8 bars
+before re-entry, kept positions are topped back up to their even slice
+whenever they slip more than 0.5% of equity below it, and a name is
+only rotated out after a 24-bar minimum hold once it no longer
+qualifies. Hourly risk exits bypass the minimum hold: bank a position
+up 3.25% from fill (target widened by 0.3x its entry depth beyond
+-2.5%), cut one down 8%, and close one that was up more than 2% but
+slipped more than 0.5% below its fill. When nothing qualifies it holds
+cash apart from tiny probe trades that keep the minimum-trades
+guardrail satisfied.
 
 ## Run it
 
