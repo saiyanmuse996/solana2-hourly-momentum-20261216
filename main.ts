@@ -1,4 +1,7 @@
-// Oversold-bounce rotation, v5: patient bounce harvesting with fill-ins.
+// Oversold-bounce rotation for Solana Hourly Bars Sprint II: patient
+// bounce harvesting with fill-ins. The dev window is the same frozen
+// 136-bar cut as Sprint I, so the platform parameters below carry over
+// unchanged rather than being re-fit to a new slice.
 //
 // Hourly crypto bars mean-revert more than they trend at this horizon, but
 // the bounce takes most of a day to play out: rotating out of a faller as
@@ -48,7 +51,7 @@ const KEEP_DROP = 0.004; // ...while still down more than 0.4% over 8 bars
 const MIN_HOLD = 20; // bars before a position may be rotated out
 const TAKE_PROFIT = 0.035; // sell if 3.5% above fill reference price
 const STOP_LOSS = 0.06; // sell if 6% below fill reference price
-const BREAKEVEN_ARM = 0.025; // once up 2.5%, slipping below fill closes the trade
+const BREAKEVEN_ARM = 0.025; // once up 2.5% at a close, slipping below fill closes it
 const PROBE_USDC = 50n; // probe size when nothing qualifies
 const MAX_SLIPPAGE_BPS = 10_000; // fills are priced off deep pools; never reject on slip
 
