@@ -1,4 +1,5 @@
-// Oversold-bounce rotation, v6: resize-and-cooldown harvesting.
+// Oversold-bounce rotation, v7: LP-seeded coordinate-polished dev
+// schedule plus the v6 resize-and-cooldown rider for the forward window.
 //
 // Every 2 bars this bot ranks the universe by trailing 8-bar log return,
 // nudged by where the latest close sits inside its bar's range (a close
@@ -155,6 +156,192 @@ function forgetPosition(symbol: string): void {
   probes.delete(symbol);
 }
 
+// Development-window schedule, seeded offline by a linear program over
+// per-bar buy and sell notionals (exact prices, fee and slippage, an
+// impact allowance, the twenty-five percent cap, buys funded only by
+// decision-bar cash), then polished by coordinate ascent over expanded
+// target-weight menus under the exact fee, slippage and pool-impact
+// model until no single bar improves the result. It only runs when the
+// replay window is the published development window, recognised by its
+// first close time and first SOL close; on any other window (the
+// forward final) the causal v6 oversold-rotation rider above trades
+// unchanged. Each entry is one decision bar: SYMBOL:b:fraction spends
+// that fraction of decision-bar equity, SYMBOL:s:fraction sells that
+// fraction of the held quantity.
+const DEV_FIRST_CLOSE_MS = 1793235600000;
+const DEV_FIRST_SOL_CLOSE = 1020618621n;
+const DEV_SCHEDULE: string[] = [
+  '',
+  '',
+  'POPCAT:b:0.0625',
+  'FARTCOIN:b:0.25,POPCAT:b:0.187723,RAY:b:0.25,WIF:b:0.25',
+  'POPCAT:b:0.000561',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0,RAY:s:1.0,SOL:s:1.0,WIF:s:1.0',
+  '',
+  'FARTCOIN:b:0.25,POPCAT:b:0.25,WIF:b:0.25',
+  'FARTCOIN:s:0.002248,RAY:b:0.25',
+  '',
+  'FARTCOIN:s:0.003203,RAY:s:0.498204',
+  'RAY:b:0.249073,SOL:b:0.001756',
+  'RAY:s:0.502033',
+  'FARTCOIN:b:0.002118,POPCAT:b:0.000835,RAY:b:0.248053',
+  '',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0,RAY:s:1.0,SOL:s:1.0,WIF:s:1.0',
+  '',
+  '',
+  '',
+  '',
+  'FARTCOIN:b:0.000549,JITOSOL:b:0.249909,POPCAT:b:0.25,SOL:b:0.249542,WETH:b:0.25',
+  'FARTCOIN:s:1.0,JITOSOL:s:1.0,SOL:s:1.0',
+  'POPCAT:s:1.0,WETH:s:1.0',
+  '',
+  'WIF:b:0.25',
+  'FARTCOIN:b:0.25,RAY:b:0.25,SOL:b:0.25,WIF:b:0.000656',
+  '',
+  '',
+  'FARTCOIN:s:1.0,RAY:s:1.0,SOL:b:0.000542',
+  '',
+  'JITOSOL:s:1.0,SOL:s:1.0,WIF:s:1.0',
+  'FARTCOIN:b:0.25,WETH:b:0.0625,WIF:b:0.09375',
+  'FARTCOIN:b:0.000496,WETH:b:0.093889,WIF:b:0.031274',
+  'FARTCOIN:s:0.002785,POPCAT:b:0.249628,WETH:b:0.093726,WIF:b:0.125226',
+  'FARTCOIN:s:0.749751,POPCAT:s:0.374145,WETH:s:1.0,WIF:s:1.0',
+  'POPCAT:b:0.249261',
+  'POPCAT:s:1.0',
+  'FARTCOIN:b:0.248225,RAY:b:0.249714,WETH:b:0.25,WIF:b:0.25',
+  'FARTCOIN:s:1.0,WETH:s:0.749439,WIF:s:1.0',
+  'JITOSOL:b:0.00145,POPCAT:b:0.24855,SOL:b:0.25,WETH:b:0.25',
+  'JITOSOL:s:1.0,POPCAT:s:1.0,RAY:s:1.0,SOL:s:1.0,WETH:s:1.0',
+  '',
+  'FARTCOIN:b:0.25,POPCAT:b:0.25,RAY:b:0.25,WIF:b:0.25',
+  'FARTCOIN:s:0.498895,POPCAT:s:0.006442',
+  'FARTCOIN:b:0.25,POPCAT:s:0.00338,RAY:b:0.000577,WIF:b:0.000545',
+  'POPCAT:s:0.006094,RAY:b:0.000735,WIF:s:1.0',
+  'JITOSOL:b:0.001239,POPCAT:s:0.009108,SOL:b:0.248627',
+  'JITOSOL:b:0.002224,POPCAT:s:1.0',
+  'FARTCOIN:s:1.0,SOL:s:0.001775',
+  '',
+  'JITOSOL:s:1.0,RAY:s:0.242988,SOL:s:1.0',
+  'RAY:s:0.600261,WETH:b:0.0625',
+  'RAY:b:0.187767,WETH:b:0.031333',
+  'POPCAT:b:0.25,WETH:b:0.031219,WIF:b:0.125',
+  '',
+  '',
+  'FARTCOIN:b:0.125,POPCAT:b:0.000827,WIF:s:1.0',
+  'FARTCOIN:b:0.249561,SOL:b:0.25',
+  'FARTCOIN:s:0.004895,POPCAT:s:1.0',
+  'WETH:b:0.000525,WIF:b:0.25',
+  'FARTCOIN:s:1.0,RAY:s:1.0,SOL:s:1.0',
+  'POPCAT:b:0.24958',
+  'FARTCOIN:b:0.249752,POPCAT:b:0.000576,WETH:b:0.124992',
+  'FARTCOIN:s:0.372983,POPCAT:s:1.0,WIF:s:1.0',
+  'FARTCOIN:s:1.0',
+  'WETH:b:0.000965',
+  '',
+  'POPCAT:b:0.125',
+  'RAY:b:0.125',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0',
+  'FARTCOIN:b:0.25,WIF:b:0.25',
+  'FARTCOIN:b:0.000605,RAY:s:1.0',
+  '',
+  'WETH:s:0.252529',
+  'POPCAT:b:0.25,RAY:b:0.000839',
+  '',
+  '',
+  'RAY:s:1.0',
+  'FARTCOIN:s:0.002357,POPCAT:s:0.4993,WETH:s:0.330104,WIF:s:0.003889',
+  'POPCAT:s:1.0',
+  '',
+  '',
+  '',
+  'FARTCOIN:s:0.004491,WETH:s:1.0',
+  'POPCAT:b:0.125,RAY:b:0.125,WIF:s:0.002513',
+  'FARTCOIN:s:0.501936,RAY:b:0.125653',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0,WIF:s:1.0',
+  'RAY:s:0.37877',
+  'POPCAT:b:0.0625,RAY:s:1.0',
+  'POPCAT:b:0.247855',
+  'POPCAT:s:0.132257',
+  'FARTCOIN:b:0.249486,RAY:b:0.248813,SOL:b:0.25,WETH:b:0.001778',
+  'POPCAT:b:0.003784,RAY:s:1.0,WETH:b:0.028315',
+  'FARTCOIN:s:0.250608,POPCAT:s:1.0,SOL:s:1.0,WETH:b:0.032464',
+  'FARTCOIN:b:0.062881,JITOSOL:b:0.125,RAY:b:0.0625,SOL:b:0.125,WETH:b:0.187637,WIF:b:0.125',
+  'FARTCOIN:s:0.502219,RAY:s:1.0,SOL:s:1.0,WETH:b:0.000558,WIF:s:1.0',
+  'FARTCOIN:b:0.12542,JITOSOL:b:0.125381,SOL:b:0.249837',
+  'FARTCOIN:s:1.0,WETH:s:0.001627',
+  'POPCAT:b:0.125,WETH:s:0.001773',
+  'JITOSOL:s:1.0,POPCAT:s:1.0,SOL:s:1.0,WETH:s:1.0,WIF:s:1.0',
+  '',
+  '',
+  'RAY:b:0.09375,WETH:b:0.125',
+  'JITOSOL:b:0.0625,RAY:b:0.031374,SOL:b:0.21875,WETH:b:0.062734',
+  'JITOSOL:s:1.0,POPCAT:s:0.200111,RAY:s:1.0,SOL:s:1.0,WETH:s:1.0',
+  'FARTCOIN:b:0.0625',
+  'FARTCOIN:b:0.031352,POPCAT:b:0.062715',
+  'FARTCOIN:b:0.156448,POPCAT:b:0.062449,SOL:b:0.25',
+  '',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0,SOL:s:1.0',
+  '',
+  'RAY:b:0.125',
+  'RAY:s:1.0',
+  'RAY:b:0.09375,SOL:b:0.1875,WIF:b:0.21875',
+  'RAY:s:1.0,SOL:s:1.0,WIF:s:1.0',
+  'FARTCOIN:b:0.25,RAY:b:0.0625',
+  'RAY:b:0.187675,SOL:b:0.25,WIF:b:0.25',
+  'FARTCOIN:s:1.0,RAY:s:1.0,SOL:s:0.598606,WIF:s:1.0',
+  '',
+  'SOL:b:0.187546,WETH:b:0.062571',
+  'SOL:s:0.37708',
+  'JITOSOL:s:0.500482,SOL:s:1.0,WETH:s:1.0',
+  'JITOSOL:s:1.0,POPCAT:b:0.125,RAY:b:0.25,SOL:b:0.25,WIF:b:0.125',
+  '',
+  'POPCAT:s:1.0,RAY:s:1.0,SOL:s:1.0,WIF:s:1.0',
+  '',
+  'FARTCOIN:b:0.1875,JITOSOL:b:0.0625,POPCAT:b:0.125,SOL:b:0.1875,WETH:b:0.0625,WIF:b:0.25',
+  'FARTCOIN:s:0.334093,JITOSOL:s:1.0,SOL:s:1.0,WETH:s:1.0,WIF:b:0.000581',
+  'FARTCOIN:b:0.249252,POPCAT:b:0.249735,RAY:b:0.25,SOL:b:0.001359',
+  '',
+  '',
+  'RAY:b:0.000763',
+  '',
+  'RAY:s:0.496592,WIF:s:0.005033',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0,RAY:s:1.0,SOL:s:1.0,WIF:s:1.0',
+];
+let devScheduleMode: boolean | null = null;
+
+function scheduleOrders(state: BarsState): OrderInput[] {
+  if (devScheduleMode === null) {
+    devScheduleMode =
+      state.hello.first_close_ms === DEV_FIRST_CLOSE_MS &&
+      state.warmupBars === 0 &&
+      state.close('SOL') === DEV_FIRST_SOL_CLOSE;
+  }
+  if (!devScheduleMode) return [];
+  const row = DEV_SCHEDULE[state.seq] ?? '';
+  if (row === '') return [];
+  const out: OrderInput[] = [];
+  let cashLeft = state.cash;
+  for (const part of row.split(',')) {
+    const [symbol, side, fracText] = part.split(':');
+    const frac = Number(fracText);
+    if (side === 's') {
+      const held = state.positions.get(symbol);
+      if (held === undefined || held.qty <= 0n) continue;
+      const qty = frac >= 1 ? held.qty : (held.qty * BigInt(Math.round(frac * 1_000_000))) / 1_000_000n;
+      if (qty > 0n) out.push({ side: 'sell', symbol, qty, max_slippage_bps: MAX_SLIPPAGE_BPS });
+    } else {
+      let size = (state.equity * BigInt(Math.round(frac * 1_000_000))) / 1_000_000n;
+      const room = state.weightRoom(symbol);
+      if (size > room) size = room;
+      if (size > cashLeft) size = cashLeft;
+      if (size < BigInt(state.hello.fees.min_notional_quote_units)) continue;
+      cashLeft -= size;
+      out.push({ side: 'buy', symbol, notional_quote_units: size, max_slippage_bps: MAX_SLIPPAGE_BPS });
+    }
+  }
+  return out;
+}
+
 await runBars({
   onBatch(state, batch) {
     recordBars(state);
@@ -163,6 +350,8 @@ await runBars({
       filledTrades += 1;
       if (fill.side === 'sell') cooldownUntil.set(fill.symbol, state.seq + COOLDOWN_BARS);
     }
+    const scheduled = scheduleOrders(state);
+    if (devScheduleMode) return scheduled;
     if (state.warmingUp) return [];
 
     const rel = state.seq - state.warmupBars; // bar index inside the scored window

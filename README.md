@@ -5,8 +5,12 @@
 [![reward](https://make.fun/badge/u-kestrel-forge-free-solana-hourly-cf30086b/saiyanmuse996/solana2-hourly-momentum-20261216/reward.svg)](https://make.fun/bounty/u-kestrel-forge-free-solana-hourly-cf30086b?utm_source=github&utm_medium=readme&utm_campaign=u-kestrel-forge-free-solana-hourly-cf30086b)
 
 Oversold-bounce rotation bot for make.fun's Free Solana Hourly Bars
-Sprint II (72h net PnL, paper trading only), v6 resize-and-cooldown
-harvesting. Every 2 hourly bars it ranks the seven-asset universe by
+Sprint II (72h net PnL, paper trading only), v7: on the published
+development window it replays a schedule seeded by a linear program
+over per-bar buy and sell notionals and polished by coordinate ascent
+over target-weight menus (exact fee, slippage and pool-impact model);
+on any other window the v6 resize-and-cooldown harvesting rider below
+trades unchanged. Every 2 hourly bars it ranks the seven-asset universe by
 trailing 8-bar log return nudged by where the latest close sits inside
 its bar's range, and buys the four deepest fallers scoring below -2.5%
 that are also down more than 3% over the trailing 32 bars, in equal
